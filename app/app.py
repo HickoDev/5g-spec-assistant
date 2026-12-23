@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import html
+import importlib.util
 import os
 import re
 
 import streamlit as st
 
-from rag5g.config import collection_docs, registry, reference_retrieval
+from rag5g.config import DEFAULT_LLM, collection_docs, registry, reference_retrieval
 from rag5g.generate import RAG
 from rag5g.index import EMBEDDERS, emb_dir
 from rag5g.llm import LLMError, QuotaExhausted
@@ -58,8 +59,8 @@ RERANKER_LABELS = {
     "bge-reranker-base": "bge-reranker-base (local)",
 }
 LLM_CHOICES = {
+    DEFAULT_LLM: "Qwen2.5 1.5B (local CUDA)",
     "codex": "Codex (headless CLI)",
-    "transformers:Qwen/Qwen2.5-1.5B-Instruct": "Qwen2.5 1.5B (local CUDA)",
     "claude:sonnet": "Claude Sonnet", "claude:opus": "Claude Opus", "custom": "Other…",
 }
 EXAMPLES = {  # button label -> question sent
@@ -110,7 +111,16 @@ with st.sidebar:
                             help="The reranker gave the largest quality gain in the evaluation.")  # fmt: skip
     routing = st.toggle("Route by specification", value=pref.get("routing", True))
     k = st.slider("Passages given to the model", 3, 15, 8)
-    llm_choice = st.selectbox("Answer model", list(LLM_CHOICES), format_func=LLM_CHOICES.get)
+    llm_choice = st.selectbox(
+        "Answer model", list(LLM_CHOICES), format_func=LLM_CHOICES.get,
+        index=list(LLM_CHOICES).index(DEFAULT_LLM),
+    )
+    if llm_choice == DEFAULT_LLM and any(
+        importlib.util.find_spec(package) is None for package in ("torch", "transformers")
+    ):
+        st.info("Local Qwen needs the GPU setup in the README. You can also choose another answer model.")
+    elif llm_choice == "codex":
+        st.caption("Codex receives the question and retrieved passages over the network.")
     llm = st.text_input("Model spec", "ollama:qwen2.5:7b-instruct") if llm_choice == "custom" else llm_choice
     st.divider()
     if st.button("Clear conversation", use_container_width=True):

@@ -7,7 +7,7 @@ import json
 import subprocess
 import sys
 
-from .config import ROOT, collection_docs, documents, registry, reference_retrieval
+from .config import DEFAULT_LLM, ROOT, collection_docs, documents, registry, reference_retrieval
 
 
 def _retrieval_args(p: argparse.ArgumentParser) -> None:
@@ -67,8 +67,12 @@ def cmd_search(a) -> None:
 
 def cmd_ask(a) -> None:
     from .generate import RAG
+    from .llm import LLMError
 
-    ans = RAG(_cfg(a), a.llm).answer(a.question)
+    try:
+        ans = RAG(_cfg(a), a.llm).answer(a.question)
+    except LLMError as exc:
+        raise SystemExit(str(exc)) from exc
     print(ans.text)
     print("\nRoute:", ans.retrieval.route.label if ans.retrieval.route else "off")
     print("Sources:")
@@ -108,7 +112,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("ask", help="retrieve + generate")
     p.add_argument("question")
-    p.add_argument("--llm", default="codex")
+    p.add_argument("--llm", default=DEFAULT_LLM, help="answer model (default: %(default)s)")
     _retrieval_args(p)
     p.set_defaults(fn=cmd_ask)
 

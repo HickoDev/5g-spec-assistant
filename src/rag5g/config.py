@@ -17,6 +17,7 @@ PROCESSED = DATA / "processed"
 INDEX = DATA / "index"
 RESULTS = ROOT / "results"
 EVAL_DIR = ROOT / "eval"
+DEFAULT_LLM = "transformers:Qwen/Qwen2.5-1.5B-Instruct"
 
 
 def model_path(hf_name: str) -> str:

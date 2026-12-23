@@ -292,18 +292,24 @@ class TransformersLocal(LLM):
             torch.cuda.empty_cache()
 
     def _complete(self, system: str, user: str) -> Completion:
-        import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        try:
+            import torch
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+        except ImportError as exc:
+            raise LLMError("Local generation needs PyTorch and Transformers. See the GPU setup in the README.") from exc
 
         if not torch.cuda.is_available():
             raise LLMError("The transformers backend requires a CUDA GPU.")
         torch.cuda.empty_cache()
         if self._model is None:
-            self._tokenizer = AutoTokenizer.from_pretrained(model_path(self.model))
-            self._model = AutoModelForCausalLM.from_pretrained(
-                model_path(self.model), dtype=torch.float16, use_safetensors=True,
-                attn_implementation="sdpa",
-            ).to("cuda").eval()
+            try:
+                self._tokenizer = AutoTokenizer.from_pretrained(model_path(self.model))
+                self._model = AutoModelForCausalLM.from_pretrained(
+                    model_path(self.model), dtype=torch.float16, use_safetensors=True,
+                    attn_implementation="sdpa",
+                ).to("cuda").eval()
+            except OSError as exc:
+                raise LLMError(f"Could not load {self.model}. Check the model download in the README.") from exc
         else:
             self._model.to("cuda")
         prompt = self._tokenizer.apply_chat_template(

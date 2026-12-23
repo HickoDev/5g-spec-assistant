@@ -30,11 +30,12 @@ to prioritize relevant specifications.
 
 ### Chat in the browser
 
-The default answer model uses the Codex CLI. Install the CLI, make sure `codex`
-is on your PATH and run `codex login` once if you need to sign in.
+**Local Qwen2.5 1.5B** is the default for both the browser and `rag5g ask`.
+Complete the [GPU setup](#local-generation-with-qwen) before using it. For
+CPU-only use, the `search` command above works without a model. You can also
+[choose a different backend](#other-answer-models) in the sidebar.
 
 ```powershell
-codex login status
 .\run-demo.ps1
 ```
 
@@ -49,10 +50,8 @@ You can also ask from the terminal.
 .\.venv\Scripts\rag5g.exe ask "What does cause #9 mean in 5GMM?"
 ```
 
-**Data handling** · Codex receives the question and retrieved passages over
-the network. Responses are cached locally in `data/cache/llm/`. For local
-generation, follow the [Qwen setup](#local-generation-with-qwen) and select
-the local answer model before asking a question.
+The app caches responses in `data/cache/llm/`. If local generation is unavailable,
+the app reports the issue. It never switches to an online model automatically.
 
 ## Coverage
 
@@ -90,7 +89,7 @@ $env:RAG5G_DTYPE = "float16"
 .\run-demo.ps1
 ```
 
-Select **Qwen2.5 1.5B (local CUDA)** as the answer model. The sidebar offers dense
+The app opens with **Qwen2.5 1.5B (local CUDA)** selected. The sidebar offers dense
 and hybrid retrieval when embeddings exist for every document in the collection.
 Hybrid search combines BM25 and dense rankings. The optional reranker scores
 the candidate passages again before generation.
@@ -98,12 +97,23 @@ the candidate passages again before generation.
 For the same local pipeline in a terminal, use the following command.
 
 ```powershell
-.\.venv\Scripts\rag5g.exe ask "What does cause #9 mean in 5GMM?" --llm transformers:Qwen/Qwen2.5-1.5B-Instruct --mode dense --embedder bge-base --reranker bge-reranker
+.\.venv\Scripts\rag5g.exe ask "What does cause #9 mean in 5GMM?" --mode dense --embedder bge-base --reranker bge-reranker
 ```
 
 The downloader pins model revisions and verifies the weights against their LFS
 SHA-256 hashes. It can resume partial downloads. The launcher sets
 `RAG5G_MAX_NEW_TOKENS` to 1024 for local generation.
+
+## Other answer models
+
+To opt in to Codex, install the Codex CLI, sign in with `codex login` and
+choose **Codex (headless CLI)** in the sidebar. In the terminal, specify
+`--llm codex` for that request. Codex receives the question and the retrieved
+passages over the network.
+
+```powershell
+.\.venv\Scripts\rag5g.exe ask "What does cause #9 mean in 5GMM?" --llm codex
+```
 
 Other answer backends include `claude:<model>` with a signed-in Claude CLI,
 `ollama:<model>` with Ollama and `openai:<model>` with an OpenAI-compatible
@@ -143,7 +153,7 @@ Maintained by [Ali Dridi (@HickoDev)](https://github.com/HickoDev).
 Developed by Ali Dridi, Aymen Chahed, Ghaith Gtari and Rayenne Abid for the
 Future Mobile Networks course at INSAT (RT5).
 
-This edition adds a Codex CLI backend to the team's
+This edition adds an optional Codex CLI backend to the team's
 [GPU implementation](https://github.com/Nova-VI/projet-future-gpu), which builds
 on [GGh41th/projet-rag](https://github.com/GGh41th/projet-rag).
 
